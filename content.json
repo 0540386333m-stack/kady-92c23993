@@ -1,0 +1,360 @@
+{
+ "child": "كادي",
+ "days": [
+  {
+   "n": 1,
+   "letter": {
+    "c": "أ",
+    "pics": [
+     "rabbit",
+     "lion"
+    ]
+   },
+   "number": {
+    "n": 1,
+    "pic": "apple"
+   },
+   "color": {
+    "id": "red",
+    "hex": "#E5303A",
+    "pics": [
+     "apple",
+     "strawberry",
+     "car"
+    ]
+   },
+   "shape": {
+    "id": "circle",
+    "pic": "ball"
+   },
+   "task": {
+    "pic": "strawberry"
+   }
+  },
+  {
+   "n": 2,
+   "letter": {
+    "c": "ب",
+    "pics": [
+     "duck",
+     "cow",
+     "door"
+    ]
+   },
+   "number": {
+    "n": 2,
+    "pic": "duck"
+   },
+   "color": {
+    "id": "yellow",
+    "hex": "#FFD21F",
+    "pics": [
+     "banana",
+     "lemon",
+     "cheese"
+    ]
+   },
+   "shape": {
+    "id": "square",
+    "pic": "window"
+   },
+   "task": {
+    "pic": "door"
+   }
+  },
+  {
+   "n": 3,
+   "letter": {
+    "c": "ت",
+    "pics": [
+     "apple",
+     "crown"
+    ]
+   },
+   "number": {
+    "n": 3,
+    "pic": "star"
+   },
+   "color": {
+    "id": "blue",
+    "hex": "#2F7DE1",
+    "pics": [
+     "whale",
+     "fish",
+     "dress"
+    ]
+   },
+   "shape": {
+    "id": "triangle",
+    "pic": "pizza"
+   },
+   "task": {
+    "pic": "spoon"
+   }
+  },
+  {
+   "n": 4,
+   "letter": {
+    "c": "ث",
+    "pics": [
+     "fox",
+     "snow",
+     "snake"
+    ]
+   },
+   "number": {
+    "n": 4,
+    "pic": "fish"
+   },
+   "color": {
+    "id": "green",
+    "hex": "#35A853",
+    "pics": [
+     "frog",
+     "tree",
+     "tent"
+    ]
+   },
+   "shape": {
+    "id": "rectangle",
+    "pic": "door"
+   },
+   "task": {
+    "pic": "tree"
+   }
+  },
+  {
+   "n": 5,
+   "letter": {
+    "c": "ج",
+    "pics": [
+     "camel",
+     "carrot"
+    ]
+   },
+   "number": {
+    "n": 5,
+    "pic": "strawberry"
+   },
+   "color": {
+    "id": "orange",
+    "hex": "#F58A1F",
+    "pics": [
+     "carrot",
+     "orange"
+    ]
+   },
+   "shape": {
+    "id": "star",
+    "pic": "star"
+   },
+   "task": {
+    "pic": "happy"
+   }
+  },
+  {
+   "n": 6,
+   "letter": {
+    "c": "ح",
+    "pics": [
+     "horse",
+     "milk",
+     "whale"
+    ]
+   },
+   "number": {
+    "n": 6,
+    "pic": "cookie"
+   },
+   "color": {
+    "id": "purple",
+    "hex": "#7D3FC4",
+    "pics": [
+     "grapes",
+     "umbrella",
+     "gloves"
+    ]
+   },
+   "shape": {
+    "id": "heart",
+    "pic": ""
+   },
+   "task": {
+    "pic": "teddy"
+   }
+  },
+  {
+   "n": 7,
+   "letter": {
+    "c": "خ",
+    "pics": [
+     "sheep",
+     "bread"
+    ]
+   },
+   "number": {
+    "n": 7,
+    "pic": "lemon"
+   },
+   "color": {
+    "id": "pink",
+    "hex": "#FF8DBB",
+    "pics": [
+     "bag"
+    ]
+   },
+   "shape": {
+    "id": "crescent",
+    "pic": "moon"
+   },
+   "task": {
+    "pic": "moon"
+   }
+  }
+ ],
+ "voice": [
+  "again",
+  "c1",
+  "c1-ask",
+  "c1-in",
+  "c2",
+  "c2-ask",
+  "c2-in",
+  "c3",
+  "c3-ask",
+  "c3-in",
+  "c4",
+  "c4-ask",
+  "c4-in",
+  "c5",
+  "c5-ask",
+  "c5-in",
+  "c6",
+  "c6-ask",
+  "c6-in",
+  "c7",
+  "c7-ask",
+  "c7-in",
+  "count",
+  "crown",
+  "day",
+  "done",
+  "find",
+  "go",
+  "hi1",
+  "hi2",
+  "hw",
+  "hwq",
+  "l1-ask",
+  "l1-first",
+  "l1-in",
+  "l1-yes",
+  "l2-ask",
+  "l2-first",
+  "l2-in",
+  "l2-yes",
+  "l3-ask",
+  "l3-first",
+  "l3-in",
+  "l3-yes",
+  "l4-ask",
+  "l4-first",
+  "l4-in",
+  "l4-yes",
+  "l5-ask",
+  "l5-first",
+  "l5-in",
+  "l5-yes",
+  "l6-ask",
+  "l6-first",
+  "l6-in",
+  "l6-yes",
+  "l7-ask",
+  "l7-first",
+  "l7-in",
+  "l7-yes",
+  "lock",
+  "many",
+  "n1",
+  "n1-ask",
+  "n1-in",
+  "n2",
+  "n2-ask",
+  "n2-in",
+  "n3",
+  "n3-ask",
+  "n3-in",
+  "n4",
+  "n4-ask",
+  "n4-in",
+  "n5",
+  "n5-ask",
+  "n5-in",
+  "n6",
+  "n6-ask",
+  "n6-in",
+  "n7",
+  "n7-ask",
+  "n7-in",
+  "no1",
+  "no2",
+  "no3",
+  "ok1",
+  "ok2",
+  "ok3",
+  "ok4",
+  "ok5",
+  "paint",
+  "rest",
+  "s1",
+  "s1-ask",
+  "s1-in",
+  "s2",
+  "s2-ask",
+  "s2-in",
+  "s3",
+  "s3-ask",
+  "s3-in",
+  "s4",
+  "s4-ask",
+  "s4-in",
+  "s5",
+  "s5-ask",
+  "s5-in",
+  "s6",
+  "s6-ask",
+  "s6-in",
+  "s7",
+  "s7-ask",
+  "s7-in",
+  "same",
+  "star",
+  "t1",
+  "t2",
+  "t3",
+  "t4",
+  "t5",
+  "t6",
+  "t7",
+  "tap",
+  "task",
+  "trace",
+  "w-apple",
+  "w-bread",
+  "w-camel",
+  "w-carrot",
+  "w-cow",
+  "w-crown",
+  "w-door",
+  "w-duck",
+  "w-fox",
+  "w-horse",
+  "w-lion",
+  "w-milk",
+  "w-rabbit",
+  "w-sheep",
+  "w-snake",
+  "w-snow",
+  "w-whale"
+ ]
+}
