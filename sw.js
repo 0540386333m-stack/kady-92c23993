@@ -1,5 +1,5 @@
 // يحفظ البرنامج كله في الآيفون، فيعمل بلا إنترنت. غيّر الرقم عند كل نسخة جديدة.
-const V = 'kady-6', SHELL = ['./', 'style.css', 'app.js', 'content.json', 'manifest.webmanifest', 'font/ar.ttf', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'pic/star.webp', 'pic/rabbit.webp', 'pic/bag.webp', 'pic/hand.webp', 'pic/tv.webp', 'pic/puzzle.webp', 'pic/crown.webp', 'pic/pencil.webp', 'pic/house.webp', 'pic/ball.webp'];
+const V = 'kady-7', SHELL = ['./', 'style.css', 'app.js', 'content.json', 'manifest.webmanifest', 'font/ar.ttf', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'pic/star.webp', 'pic/rabbit.webp', 'pic/bag.webp', 'pic/hand.webp', 'pic/tv.webp', 'pic/puzzle.webp', 'pic/crown.webp', 'pic/pencil.webp', 'pic/house.webp', 'pic/ball.webp'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(V), j = await (await fetch('content.json', { cache: 'reload' })).json(), s = new Set(SHELL);
   for (const d of j.days) for (const p of [...d.letter.pics, ...d.color.pics, d.number.pic, d.shape.pic, d.task.pic]) if (p) s.add(`pic/${p}.webp`);
