@@ -10,16 +10,22 @@ const P = {
   blob: 'M50 7c14-6 27 4 31 16 5 11 15 17 12 31-3 15-17 17-25 28-8 12-23 14-33 5C25 79 9 77 6 62 3 48 15 41 19 29 23 15 36 13 50 7z', balloon: 'M50 5c22 0 36 17 36 37 0 21-17 38-32 44l5 8H41l5-8C31 80 14 63 14 42 14 22 28 5 50 5z' };
 const svg = (id, fill) => `<svg viewBox="0 0 100 100"><path d="${P[id]}" fill="${fill}"/></svg>`, img = (n, c = '') => `<img src="pic/${n}.webp" alt="" class="${c}">`;
 const I = { back: '<svg viewBox="0 0 24 24" fill="none" stroke="#4A2545" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>', ear: '<svg viewBox="0 0 24 24" fill="none" stroke="#4A2545" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500zM16 9a4.500 4.500 0 010 6M18.500 6a8.500 8.500 0 010 12"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M7 4.500v15q0 2 2 1l11-7.300q1.500-1.200 0-2.400L9 3.500q-2-1-2 1z" fill="#fff"/></svg>', ok: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5.500 5.500L20 6.500"/></svg>' };
-let C, D, view = 0, run = 0, replay = () => {};
+let C, view = 0, run = 0, replay = () => {}, back = () => home();
 const rnd = a => a[Math.random() * a.length | 0], mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const today = () => { const q = Q.get('date'); if (q) return q; const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, noon = t => new Date(t + 'T12:00'), dow = t => noon(t).getDay(), plus = (t, n) => { const d = noon(t); d.setDate(d.getDate() + n); return iso(d); };
+const today = () => { const q = Q.get('date'); if (q) return q; return iso(new Date()); };
 
-/* الحفظ */
-const ZERO = { day: 1, done: [], stars: 0, gems: 0, lastDay: '', miss: {}, met: false }; let S = { ...ZERO, miss: {} };
-const load = () => { try { S = { ...ZERO, miss: {}, ...JSON.parse(localStorage.getItem('kady.v1') || '{}') }; } catch {} };
+/* الحفظ. done: المواد التي أخذت نجمتها اليوم، at: كم خطوة أنهت في كل مادة، fix: أسئلة أخطأت فيها، hist: نجوم كل تاريخ ورقم درسه */
+const ZERO = { day: 1, done: [], stars: 0, gems: 0, lastDay: '', miss: {}, met: false, at: {}, fix: {}, hist: null, force: false }, blank = () => ({ ...ZERO, done: [], miss: {}, at: {}, fix: {} }); let S = blank();
+const load = () => { try { S = { ...blank(), ...JSON.parse(localStorage.getItem('kady.v1') || '{}') }; } catch {}
+  if (!S.hist) { S.hist = {}; if (S.lastDay) S.hist[S.lastDay] = { d: full() ? S.day : S.day - 1, s: 5 }; else if (S.done.length) S.hist[today()] = { d: S.day, s: S.done.length }; } };   // نسخة قديمة: نجومها تبقى
 const save = () => { try { localStorage.setItem('kady.v1', JSON.stringify(S)); } catch {} };
-const full = () => S.done.length === ST.length;
-const nextDay = () => { if (full() && S.day < C.days.length) { S.day++; S.done = []; save(); return true; } };
+const full = () => S.done.length === ST.length, weekend = t => dow(t) > 4;
+const nextDay = () => { if (full() && S.day < C.days.length) { S.day++; S.done = []; S.at = {}; S.fix = {}; save(); return true; } };
+/** ماذا تفعل اليوم: درس، أو مراجعة (الجمعة والسبت وبعد آخر درس)، أو انتهت. */
+const mode = () => { const t = today(); if (full() && t > S.lastDay && !weekend(t)) nextDay();
+  if (full()) return S.lastDay >= t || S.hist[t] ? 'done' : 'review';
+  return weekend(t) && S.gems && !S.done.length && !Object.keys(S.at).length && !S.force ? (S.hist[t] ? 'done' : 'review') : 'lesson'; };
 
 /* الصوت: عنصر واحد يُفتح بأول لمسة. الملف مباشرة أولًا (sw.js يجيب سفاري بالأجزاء)، والرابط الداخلي احتياط إن رُفض */
 const A = new Audio(), URLS = new Map(); let cut = () => {}, inner = false; if (TEST) window.__said = [];
@@ -45,14 +51,15 @@ const wait = ms => new Promise(r => setTimeout(r, TEST ? 12 : ms));
 const STOP = {}, H = async p => { const r = run, v = await p; if (r !== run) throw STOP; return v; };
 const go = f => { run++; f().catch(e => { if (e !== STOP) { console.error(e); if (TEST) throw e; home(); } }); };
 const praise = () => rnd(['ok1', 'ok2', 'ok3', 'ok4', 'ok5']);
-document.addEventListener('visibilitychange', () => { if (document.hidden) A.pause(); else if (B.dataset.screen !== 'start' && !A.ended && A.src && A.paused) A.play().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { A.pause(); if (V.src && !V.ended) V.pause(); } else if (V.isConnected && !V.ended) V.play().catch(() => {}); else if (B.dataset.screen !== 'start' && !A.ended && A.src && A.paused) A.play().catch(() => {}); });
 
 /* الشاشات */
-const show = (name, html, cls = '') => { B.dataset.screen = name; $.className = cls; $.innerHTML = html; };
+const V = document.createElement('video'); V.playsInline = true; V.setAttribute('playsinline', ''); V.setAttribute('webkit-playsinline', ''); V.preload = 'auto'; V.disableRemotePlayback = true;
+const show = (name, html, cls = '') => { V.pause(); B.dataset.screen = name; $.className = cls; $.innerHTML = html; };
 const paint = s => { const [, , bg, base] = TINT[s]; B.style.background = bg; B.style.setProperty('--base', base); };
 function room(name, step, of, html, cls = '') {
   show(name, `<div class="bar"><button class="rd" data-back aria-label="رجوع">${I.back}</button><div class="dots">${Array.from({ length: of }, (_, i) => `<i class="${i < step ? 'on' : ''}"></i>`).join('')}</div><button class="rd" data-replay aria-label="أعيدي الصوت">${I.ear}</button></div><div class="room ${cls}">${html}</div>`);
-  $.querySelector('[data-back]').onclick = () => { view = 0; home(); }; $.querySelector('[data-replay]').onclick = () => replay(); return $.querySelector('.room');
+  $.querySelector('[data-back]').onclick = () => back(); $.querySelector('[data-replay]').onclick = () => replay(); return $.querySelector('.room');
 }
 const ask = (...ids) => { replay = () => { say(...ids); }; return say(...ids); };
 const crown = (gems, fresh = 0) => { const X = [31, 59, 89, 120, 151, 181, 209], Y = [113, 119, 122.5, 123.5, 122.5, 119, 113]; return `<svg viewBox="0 0 240 150"><path d="M22 128L10 44q0-7 6-3l40 32L84 18q4-6 8 0l28 44 28-44q4-6 8 0l28 55 40-32q6-4 6 3l-12 84q-98 22-196 0z" fill="#FFC22E"/><path d="M22 128L10 44q0-7 6-3l5 4 13 86q-6-1-12-3z" fill="#FFDB7A"/><path d="M19 101q101 22 202 0l-4 28q-97 21-194 0z" fill="#E59F12"/>${[[12, 38, 9], [88, 13, 10], [152, 13, 10], [228, 38, 9]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFDB7A"/>`).join('')}${X.map((x, i) => { const lit = i < gems, c = C.days[i].color.hex; return `<g class="gem ${lit ? 'lit' : ''} ${i + 1 === fresh ? 'new' : ''}" data-gem="${i + 1}" data-lit="${+lit}"><circle cx="${x}" cy="${Y[i]}" r="15" fill="transparent"/><circle cx="${x}" cy="${Y[i]}" r="10.500" fill="${lit ? c : '#C98A0E'}" stroke="${lit ? '#fff' : '#B87C08'}" stroke-width="2.500"/>${lit ? `<circle cx="${x - 3.5}" cy="${Y[i] - 3.5}" r="3" fill="#fff" opacity=".8"/>` : ''}</g>`; }).join('')}</svg>`; };
@@ -64,23 +71,68 @@ function start() {
     const hi = S.met ? 'hi2' : 'hi1'; S.met = true; save(); home(hi);
   };
 }
-function home(hi) {
-  run++; if (full() && today() > S.lastDay && nextDay()) view = 0; view = view || S.day; const mine = view === S.day, d = C.days[view - 1], X = [73, 29, 70, 28, 60], Y = [9, 29.5, 50, 70.5, 91];
-  const face = { letter: `<b class="ar ${d.n === 1 ? 'alif' : ''}">${d.letter.c}</b>`, number: `<b>${d.number.n}</b>`, color: svg('blob', d.color.hex), shape: svg(d.shape.id, '#fff'), homework: img('bag') };
-  B.style.background = '#FFD3DF';
-  show('home', `${hills}<div class="head"><div class="stars">${img('star')}<span data-stars>${S.stars}</span></div><div class="crown" data-crown>${crown(S.gems)}</div><div class="name">كادي الحلوة</div></div><div class="trail"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke-linecap="round"><path id="p1" vector-effect="non-scaling-stroke" stroke="#FFF7E8" stroke-width="30"/><path id="p2" vector-effect="non-scaling-stroke" stroke="#F2D9B8" stroke-width="5" stroke-dasharray="1 17"/></svg>${ST.map((s, i) => {
-    const st = !mine || S.done.includes(s) ? 'done' : i === S.done.length ? 'now' : 'sleep'; return `<button class="st" data-station="${s}" data-state="${st}" aria-label="${s}" style="left:${X[i]}%;top:${Y[i]}%;--c:${s === 'color' ? '#FFFDF8' : TINT[s][0]};--d:${TINT[s][1]}">${face[s]}${st === 'done' ? img('star', 'got') : ''}</button>`; }).join('')}</div>${mine ? '' : `<button class="today" data-today aria-label="درس اليوم">${img('rabbit')}</button>`}`, 'home');
-  if (!mine) $.querySelector('[data-today]').onclick = () => { view = 0; home(); };
-  const path = X.slice(1).reduce((p, x, i) => `${p} C${X[i]} ${(Y[i] + Y[i + 1]) / 2 + 4} ${x} ${(Y[i] + Y[i + 1]) / 2 - 4} ${x} ${Y[i + 1]}`, `M${X[0]} ${Y[0]}`); for (const i of ['p1', 'p2']) document.getElementById(i).setAttribute('d', path);
-  for (const b of $.querySelectorAll('[data-station]')) b.onclick = () => {
-    if (b.dataset.state === 'sleep') { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = 'shake .45s'; say('lock'); return; }
-    const s = b.dataset.station, day = view, again = b.dataset.state === 'done'; go(() => station(s, day, again));
-  };
-  for (const g of $.querySelectorAll('[data-gem][data-lit="1"]')) g.onclick = () => { view = +g.dataset.gem; home(); };
-  const cr = $.querySelector('[data-crown]'); let t; cr.onpointerdown = () => { t = setTimeout(father, 3000); }; cr.onpointerup = cr.onpointercancel = cr.onpointerleave = () => clearTimeout(t);
-  const more = mine && full() ? ['rest'] : mine ? ['go'] : []; ask(...(typeof hi === 'string' ? [hi] : []), ...more);
-  for (const k of voices(d)) if (!TEST) clip(k);
+/* القوائم بشكل «دروسي»: أسبوع، ثم يوم، ثم مادة، ثم خطوات مرقّمة. واحدة خضراء فقط، وكل لمسة تنطق */
+const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], SN = { letter: 'الحروف', number: 'الأرقام', color: 'الألوان', shape: 'الأشكال', homework: 'الواجب' }, SK = { ...KEY, homework: 'h' };
+const STEP = { film: ['شاهدي الدرس', 'tv', 'st-film'], play: ['العبي', 'puzzle', 'st-play'], quiz: ['الاختبار', 'crown', 'st-quiz'], fix: ['نفهمها بطريقة ثانية', 'tv', 'st-fix'], again: ['الاختبار', 'crown', 'st-quiz'], ask: ['أسئلة الواجب', 'pencil', 'st-ask'], task: ['مهمة البيت', 'house', 'st-task'] };
+const plan = s => s === 'homework' ? ['ask', 'task'] : ['film', 'play', 'quiz', ...(view === S.day && S.fix[s] ? ['fix', 'again'] : [])];
+const tile = (s, d) => `<span class="tile" style="--c:${TINT[s][0]}">${{ letter: () => `<b class="ar ${d.n === 1 ? 'alif' : ''}">${d.letter.c}</b>`, number: () => `<b>${d.n}</b>`, color: () => svg('blob', d.color.hex), shape: () => svg(d.shape.id, '#fff'), homework: () => img('bag') }[s]()}</span>`;
+const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5.500 5.500L20 6.500"/></svg>', stars5 = n => `<span class="s5">${Array.from({ length: 5 }, (_, i) => img('star', i < n ? '' : 'e')).join('')}</span>`;
+const row = (id, st, name, note, o = {}) => `<button class="row ${st}" data-row="${id}" data-state="${st}">${o.n ? `<span class="n">${st === 'done' ? TICK : o.n}</span>` : ''}${o.pic || ''}<span class="tx"><strong${name.length>14?' class="long"':''}>${name}</strong>${note ? `<small>${note}</small>` : ''}</span>${o.end || ''}</button>`;
+const bar = (t, n, of) => `<div class="sum"><span>${t}: ${n} من ${of}</span><i><b style="width:${Math.min(100, n / of * 100)}%"></b></i></div>`;
+/** قائمة: رأس وعنوان وصفوف. tap(id, حالة) لما يُفتح، وsleep(id) لما لم يحن. */
+function list(name, bg, { prev, next, head = '', rows, foot = '', tap, sleep = () => say('lock') }) {
+  run++; B.style.background = bg; const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="#0E2F44" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+  show(name, `<div class="nav"><button class="rd" data-back aria-label="رجوع" ${prev ? '' : 'disabled'}>${arrow}</button>${head}<button class="rd flip" data-next aria-label="التالي" ${next ? '' : 'disabled'}>${arrow}</button></div>${rows}${foot}`, 'list');
+  if (prev) $.querySelector('[data-back]').onclick = prev; if (next) $.querySelector('[data-next]').onclick = next;
+  for (const b of $.querySelectorAll('[data-row]')) b.onclick = () => { if (b.dataset.state === 'off') { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = 'shake .45s'; sleep(b.dataset.row); } else tap(b.dataset.row, b.dataset.state); };
 }
+const crownHead = () => `<div class="crown" data-crown>${crown(S.gems)}</div>`;
+function crownTaps() {
+  for (const g of $.querySelectorAll('[data-gem][data-lit="1"]')) g.onclick = () => { view = +g.dataset.gem; day(); };
+  const cr = $.querySelector('[data-crown]'); let t; cr.onpointerdown = () => { t = setTimeout(father, 3000); }; cr.onpointerup = cr.onpointercancel = cr.onpointerleave = () => clearTimeout(t);
+}
+const home = hi => { view = 0; back = () => home(); (weekend(today()) ? rest : week)(typeof hi === 'string' ? hi : '', 0); };
+const begin = () => { const m = mode(); if (m === 'review') return go(review); view = 0; day(); };
+function week(hi = '', off = 0) {
+  const t = today(), m = mode(), sun = plus(t, -dow(t) + off * 7), D = Array.from({ length: 5 }, (_, i) => plus(sun, i)), got = Array.from({ length: 7 }, (_, i) => S.hist[plus(sun, i)]?.s || 0).reduce((a, b) => a + b);
+  list('week', '#A6DCEB', { prev: off ? () => rest('', 0) : 0, next: off ? 0 : () => rest('', 0), head: crownHead(),
+    rows: `<h1>${off ? 'الأسبوع القادم' : 'كادي الحلوة'}</h1>${bar('نجوم الأسبوع', got, 25)}` + D.map((x, i) => { const h = S.hist[x], st = x === t ? (m === 'done' ? 'done' : 'now') : x < t && h?.d ? 'done' : 'off'; return row(x, st, DN[i], x === t ? (m === 'done' ? 'أكملتِ اليوم' : m === 'review' ? 'نلعب ونراجع' : S.done.length || Object.keys(S.at).length ? 'هيا نكمل!' : 'هيا نبدأ اليوم!') : x < t ? (h ? 'انتهى' : '') : 'لم يأتِ بعد', { end: stars5(h?.s || 0) }); }).join(''),
+    tap: x => { if (x === t && m !== 'done') return begin(); const d = S.hist[x]?.d; if (d) { view = d; day(); } else go(review); }, sleep: x => say(x > t ? 'late' : 'pick') });
+  crownTaps(); if (m === 'done') return ask(...(hi ? [hi] : []), 'rest'); ask(...(hi ? [hi] : []), ...(off ? ['late'] : [`wd${dow(t)}`, 'wk'])); warm();
+}
+function rest(hi = '') {
+  const t = today(), m = mode(), sun = plus(t, -dow(t)), on = weekend(t);
+  list('rest', '#FFE3A3', { prev: () => week('', 0), next: () => week('', 1), head: crownHead(),
+    rows: `<h1>نهاية الأسبوع</h1>` + [5, 6].map(i => { const x = plus(sun, i), h = S.hist[x], st = x === t ? (m === 'done' ? 'done' : 'now') : x < t && h ? 'done' : 'off'; return row(x, st, DN[i], x === t ? (m === 'done' ? 'أكملتِ اليوم' : m === 'review' ? 'نلعب ونراجع' : 'هيا نبدأ!') : x < t ? '' : 'لم يأتِ بعد', { pic: img(i === 5 ? 'ball' : 'puzzle') }); }).join(''),
+    tap: x => { if (x === t && m !== 'done') return begin(); const d = S.hist[x]?.d; if (d) { view = d; day(); } else go(review); }, sleep: x => say(x > t ? 'late' : 'pick') });
+  crownTaps(); ask(...(hi ? [hi] : []), ...(!on ? ['late'] : m === 'done' ? ['rest'] : [`wd${dow(t)}`, m === 'review' ? 'wkend' : 'pick'])); warm();
+}
+function day() {
+  if (!view) { mode(); view = S.day; } const mine = view === S.day, d = C.days[view - 1], isDone = s => !mine || S.done.includes(s), cur = mine ? ST.find(s => !S.done.includes(s)) : '', got = mine ? S.done.length : 5; back = home;
+  list('day', '#BFE8C8', { prev: home, head: `<h1>${mine && !(full() && S.lastDay !== today()) ? DN[dow(today())] : 'درس سابق'}</h1>`,
+    rows: bar('نجوم اليوم', got, 5) + ST.map((s, i) => { const L = plan(s).length, a = isDone(s) ? L : S.at[s] || 0, f = isDone(s), left = L - a; return row(s, f ? 'done' : s === cur ? 'now' : 'off', SN[s], f ? 'أخذتِ نجمتها' : s === cur ? (left === 1 ? 'باقي خطوة' : left === 2 ? 'باقي خطوتان' : `باقي ${left} خطوات`) : `بعد ${SN[ST[i - 1]]}`, { pic: tile(s, d), end: `<span class="ring" style="background:conic-gradient(#FFC629 ${a / L * 100}%,#cfdce2 0)"><span>${img('star', f ? '' : 'e')}</span></span>` }); }).join(''),
+    foot: got === 5 ? '<div class="sum">أكملتِ اليوم! خمس نجوم</div>' : '', tap: s => sub(s), sleep: s => say('lock') });
+  if (cur) ask('sub-' + SK[cur]); else if (mine) ask('rest'); else cut();
+  warm();
+}
+function sub(s) {
+  const v = view, d = C.days[v - 1], old = v !== S.day || S.done.includes(s), L = plan(s), a = old ? L.length : S.at[s] || 0; back = () => { view = v; sub(s); };
+  list('sub', '#F3C6D6', { prev: () => { view = v; day(); }, head: `<h1>${SN[s]}</h1>`, rows: `<div class="face">${tile(s, d)}</div>` + L.map((k, i) => row(i, old || i < a ? 'done' : i === a ? 'now' : k === 'fix' || k === 'again' ? 'off fix' : 'off', STEP[k][0], '', { n: i + 1, pic: img(STEP[k][1]) })).join(''),
+    tap: i => go(() => step(s, d, +i, L[i], old || +i < a)) });
+  ask(...(old ? [`${{ letter: 'l', number: 'n', color: 'c', shape: 's', homework: 't' }[s]}${d.n}`.replace(/^l(\d)$/, 'l$1-yes')] : [STEP[L[a]][2]]));
+}
+/** خطوة واحدة، ثم ترجع إلى خطوات المادة. آخر خطوة = نجمة. */
+async function step(s, d, i, k, old) {
+  paint(s); const v = view, r = await STEPS[k](s, d); if (old) { view = v; return sub(s); }
+  S.at[s] = i + 1; if (k === 'quiz' && r.length) S.fix[s] = r; save();
+  if (S.at[s] < plan(s).length) { await H(wait(200)); return sub(s); }
+  await reward(s);
+}
+const warmed = {}; function warm() { if (TEST) return; for (const k of voices(C.days[(view || S.day) - 1])) clip(k); if (!warmed[S.day]) { warmed[S.day] = 1; keep(); } }
+/** أفلام اليوم وبكرة تُحفظ في الآيفون، فتعمل بلا إنترنت. */
+const film = id => C.films?.[id] ? `film/${id}.mp4?v=${C.films[id]}` : '';
+async function keep() { try { const c = await caches.open('films'); for (const n of [S.day, S.day + 1]) for (const k of 'lncs') { const u = film(k + n); if (u && !(await c.match(u))) { const r = await fetch(u); if (r.status === 200) await c.put(u, r); } } } catch {} }
+
 const voices = d => [...C.voice.filter(v => !/^([lncst]\d|w-)/.test(v)), ...C.voice.filter(v => new RegExp(`^[lncst]${d.n}(-|$)`).test(v)), ...d.letter.pics.map(p => 'w-' + p), ...Array.from({ length: d.n }, (_, i) => 'n' + (i + 1))];
 
 /* الأسئلة */
@@ -115,7 +167,7 @@ async function choose(q, step, of) {
     b.classList.add('no'); if (!miss++) { S.miss[q.key] = (S.miss[q.key] || 0) + 1; save(); say(rnd(['no1', 'no2']), ...q.say); } else { good.classList.add('hint'); say('no3'); }
   }; }));
   if (!miss && S.miss[q.key]) { if (!--S.miss[q.key]) delete S.miss[q.key]; save(); }
-  await H(say(q.yes && !miss ? q.yes : praise())); await H(wait(350));
+  await H(say(q.yes && !miss ? q.yes : praise())); await H(wait(350)); return miss;
 }
 
 /* المسح بالإصبع: الحرف والرقم والشكل والبالون */
@@ -140,13 +192,40 @@ const glyphMask = t => (m, N) => { m.textBaseline = 'alphabetic'; m.direction = 
 const pathMask = id => (m, N) => { m.save(); m.translate(N * .06, N * .06); m.scale(N * .0088, N * .0088); m.fill(new Path2D(P[id])); m.restore(); };
 const pad = (scr, step, of, color, make, id) => { room(scr, step, of, `<div class="pad">${img('hand', 'hand')}</div>`); const p = new Promise(r => cover($.querySelector('.pad'), color, make, r, id === 'paint' ? .6 : .8)); ask(id); return H(p); };
 
-/* المحطات */
+/* الخطوات */
 const pics = (room, html) => { room.insertAdjacentHTML('beforeend', html); };
+/** الفيلم: يبدأ داخل اللمسة نفسها (شرط الآيفون). إن لم يعمل خلال 7 ثوانٍ فالشرح المتحرك مكانه. */
+function movie(s, d) {
+  const u = film(KEY[s] + d.n); if (!u) return WATCH[s](d);
+  cut(); room('film', 0, 0, '<div class="reel"></div>', 'cine'); $.querySelector('.reel').append(V); let end; const p = new Promise(r => { end = r; }), t = setTimeout(() => end(false), 7000);
+  V.onplaying = () => clearTimeout(t); V.onended = () => end(true); V.onerror = () => end(false); V.src = u; if (TEST) { V.muted = true; V.playbackRate = 16; setTimeout(() => end(true), 60); } V.play()?.catch(e => { if (e.name !== 'AbortError') end(false); });
+  replay = () => { V.currentTime = 0; V.play().catch(() => {}); };
+  return H(p).then(ok => { clearTimeout(t); if (ok === false) return WATCH[s](d); });
+}
+const STEPS = {
+  film: (s, d) => movie(s, d),
+  play: async (s, d) => { await TOUCH[s](d); if (s === 'letter' || s === 'number') { await pad('trace', 2, 2, TINT[s][0], glyphMask(s === 'letter' ? d.letter.c : String(d.n)), 'trace'); await H(say(s === 'letter' ? `l${d.n}-yes` : `n${d.n}`)); } },
+  quiz: async (s, d) => { const bad = []; for (let i = 0; i < 3; i++) if (await choose(question(s, d, i ? 3 : 2, HOW[s][i]), i + 1, 3)) bad.push(i); return bad; },
+  fix: (s, d) => WATCH[s](d),
+  again: async (s, d) => { const L = S.fix[s] || [0]; for (let i = 0; i < L.length; i++) await choose(question(s, d, L[i] ? 3 : 2, HOW[s][L[i]]), i + 1, L.length); },
+  ask: async (_, d) => { room('watch', 0, 0, `<div class="disc pop">${img('bag', 'pic')}</div>`); await H(ask('hw', 'hwq')); const kinds = mix(['letter', 'number', 'color', 'shape']); for (let i = 0; i < 4; i++) await choose(question(kinds[i], i < 2 ? d : older(kinds[i], d), i ? 3 : 2), i + 1, 4); },
+  task: async (_, d) => { const t = `t${d.n}`; room('task', 0, 0, `<div class="disc pop">${img(d.task.pic, 'pic')}</div><button class="big wait" data-done aria-label="انتهيت">${I.ok}</button>`, 'task');
+    const b = $.querySelector('[data-done]'), p = new Promise(r => { b.onclick = r; }), r = run; ask('task', t, 'done').then(() => { if (r === run) b.classList.remove('wait'); }); setTimeout(() => { if (r === run) b.classList.remove('wait'); }, TEST ? 30 : 14000);
+    replay = () => { say(t, 'done'); }; await H(p); await H(say(praise())); },
+};
+/** يوم سابق للمراجعة: ما أخطأت فيه أولًا. */
+const older = (k, d) => { const m = C.days.filter(x => x.n !== d.n && x.n <= Math.max(S.day, d.n) && S.miss[KEY[k] + x.n]), b = C.days.filter(x => x.n < d.n); return rnd(m.length ? m : b.length ? b : [d]); };
+/** الجمعة والسبت: ستة أسئلة خفيفة مما أخذته، ونجمة. */
+async function review() {
+  const known = C.days[Math.min(S.gems, C.days.length) - 1] || C.days[0]; back = home; await H(ask('wkend')); let i = 0;
+  for (const k of [...mix(['letter', 'number', 'color', 'shape']), ...mix(['letter', 'number', 'color', 'shape']).slice(0, 2)]) { paint(k); await choose(question(k, i % 2 ? known : older(k, { n: known.n + 1 }), 3), ++i, 6); }
+  const t = today(), first = !S.hist[t]; if (first) { S.hist[t] = { d: 0, s: 1 }; S.stars++; save(); } await flyStar(first ? 'star' : praise()); home();
+}
 const WATCH = {
-  async letter(d) { const r = room('watch', 1, 5, `<div class="glyph">${d.letter.c}</div>`), v = ask(`l${d.n}-in`); await H(wait(3200)); pics(r, img(d.letter.pics[0], 'pic pop')); await H(v); },
-  async number(d) { const r = room('watch', 1, 5, '<div class="items"></div>'), b = r.firstChild; replay = () => {}; for (let i = 1; i <= d.n; i++) { b.insertAdjacentHTML('beforeend', `<div class="tap pop">${img(d.number.pic)}</div>`); await H(say('n' + i)); } r.insertAdjacentHTML('afterbegin', `<div class="glyph" style="font-size:min(44vw,24dvh);line-height:1">${d.n}</div>`); await H(ask(`n${d.n}-in`)); },
-  async color(d) { const r = room('watch', 1, 4, `<div class="disc pop" style="background:none">${svg('blob', d.color.hex)}</div>`), v = ask(`c${d.n}-in`); r.firstChild.firstChild.style.cssText = 'width:100%;height:100%'; await H(wait(2300)); B.style.background = d.color.hex; r.innerHTML = `<div class="disc pop">${img({ red: 'apple', yellow: 'banana', blue: 'whale', green: 'frog', orange: 'carrot', purple: 'grapes', pink: 'bag' }[d.color.id], 'pic')}</div>`; await H(v); paint('color'); },
-  async shape(d) { const r = room('watch', 1, 4, `<svg viewBox="-4 -4 108 108" style="width:min(58vw,34dvh);height:min(58vw,34dvh);flex:none"><path d="${P[d.shape.id]}" pathLength="100" fill="#3DBB8B" fill-opacity="0" stroke="#24906A" stroke-width="7" stroke-linejoin="round" stroke-dasharray="100" stroke-dashoffset="100" style="animation:draw 1.5s ease-in-out forwards;transition:fill-opacity .5s"/></svg>`), v = ask(`s${d.n}-in`); await H(wait(1600)); r.querySelector('path').setAttribute('fill-opacity', 1); if (d.shape.pic) { await H(wait(500)); pics(r, img(d.shape.pic, 'pic pop')); } await H(v); },
+  async letter(d) { const r = room('watch', 0, 0, `<div class="glyph">${d.letter.c}</div>`), v = ask(`l${d.n}-in`); await H(wait(3200)); pics(r, img(d.letter.pics[0], 'pic pop')); await H(v); },
+  async number(d) { const r = room('watch', 0, 0, '<div class="items"></div>'), b = r.firstChild; replay = () => {}; for (let i = 1; i <= d.n; i++) { b.insertAdjacentHTML('beforeend', `<div class="tap pop">${img(d.number.pic)}</div>`); await H(say('n' + i)); } r.insertAdjacentHTML('afterbegin', `<div class="glyph" style="font-size:min(44vw,24dvh);line-height:1">${d.n}</div>`); await H(ask(`n${d.n}-in`)); },
+  async color(d) { const r = room('watch', 0, 0, `<div class="disc pop" style="background:none">${svg('blob', d.color.hex)}</div>`), v = ask(`c${d.n}-in`); r.firstChild.firstChild.style.cssText = 'width:100%;height:100%'; await H(wait(2300)); B.style.background = d.color.hex; r.innerHTML = `<div class="disc pop">${img({ red: 'apple', yellow: 'banana', blue: 'whale', green: 'frog', orange: 'carrot', purple: 'grapes', pink: 'bag' }[d.color.id], 'pic')}</div>`; await H(v); paint('color'); },
+  async shape(d) { const r = room('watch', 0, 0, `<svg viewBox="-4 -4 108 108" style="width:min(58vw,34dvh);height:min(58vw,34dvh);flex:none"><path d="${P[d.shape.id]}" pathLength="100" fill="#3DBB8B" fill-opacity="0" stroke="#24906A" stroke-width="7" stroke-linejoin="round" stroke-dasharray="100" stroke-dashoffset="100" style="animation:draw 1.5s ease-in-out forwards;transition:fill-opacity .5s"/></svg>`), v = ask(`s${d.n}-in`); await H(wait(1600)); r.querySelector('path').setAttribute('fill-opacity', 1); if (d.shape.pic) { await H(wait(500)); pics(r, img(d.shape.pic, 'pic pop')); } await H(v); },
 };
 async function tapAll(html, few, step, of, first, onTap) {
   room('touch', step, of, `<div class="items ${few ? 'few' : ''}">${html}</div>`); const bs = [...$.querySelectorAll('[data-tap]')]; let n = 0; ask(first);
@@ -154,34 +233,20 @@ async function tapAll(html, few, step, of, first, onTap) {
   await H(wait(250)); await H(say(praise()));
 }
 const TOUCH = {
-  letter: d => tapAll(d.letter.pics.map(p => `<button class="tap" data-tap="${p}">${img(p)}</button>`).join(''), true, 2, 5, 'tap', b => say('w-' + b.dataset.tap)),
-  number: d => tapAll(`<button class="tap" data-tap>${img(d.number.pic)}</button>`.repeat(d.n), d.n < 3, 2, 5, 'count', (b, n, fresh) => { if (fresh) b.insertAdjacentHTML('beforeend', `<b>${b.dataset.no = n}</b>`); return say('n' + b.dataset.no); }),
-  color: async d => { await pad('touch', 2, 4, d.color.hex, pathMask('balloon'), 'paint'); await H(say(`c${d.n}`, praise())); },
-  shape: async d => { await pad('touch', 2, 4, '#3DBB8B', pathMask(d.shape.id), 'paint'); await H(say(`s${d.n}`, praise())); },
+  letter: d => tapAll(d.letter.pics.map(p => `<button class="tap" data-tap="${p}">${img(p)}</button>`).join(''), true, 1, 2, 'tap', b => say('w-' + b.dataset.tap)),
+  number: d => tapAll(`<button class="tap" data-tap>${img(d.number.pic)}</button>`.repeat(d.n), d.n < 3, 1, 2, 'count', (b, n, fresh) => { if (fresh) b.insertAdjacentHTML('beforeend', `<b>${b.dataset.no = n}</b>`); return say('n' + b.dataset.no); }),
+  color: async d => { await pad('touch', 0, 0, d.color.hex, pathMask('balloon'), 'paint'); await H(say(`c${d.n}`, praise())); },
+  shape: async d => { await pad('touch', 0, 0, '#3DBB8B', pathMask(d.shape.id), 'paint'); await H(say(`s${d.n}`, praise())); },
 };
 const HOW = { letter: ['ask', 'ask', 'first'], number: ['ask', 'group', 'many'], color: ['ask', 'ask', 'same'], shape: ['ask', 'ask', 'find'] };
-async function station(s, day, again) {
-  const d = C.days[day - 1]; paint(s); if (s === 'homework') { await homework(d, again); } else {
-    if (again) { room('watch', 0, 5, `<div class="glyph">${''}</div>`); await H(say('again')); }
-    await WATCH[s](d); await H(wait(300)); await TOUCH[s](d); let at = 3; const of = s === 'letter' || s === 'number' ? 5 : 4;
-    if (of === 5) { await pad('trace', at++, 5, TINT[s][0], glyphMask(s === 'letter' ? d.letter.c : String(d.n)), 'trace'); await H(say(s === 'letter' ? `l${d.n}-yes` : `n${d.n}`)); await H(wait(200)); }
-    for (let i = 0; i < 3; i++) await choose(question(s, d, i ? 3 : 2, HOW[s][i]), at + (i > 1), of);
-  }
-  await reward(s, again);
-}
-async function homework(d) {
-  room('watch', 0, 6, `<div class="disc pop">${img('bag', 'pic')}</div>`); await H(ask('hw', 'hwq'));
-  const kinds = mix(['letter', 'number', 'color', 'shape']), old = k => { const m = C.days.filter(x => x.n !== d.n && x.n <= Math.max(S.day, d.n) && S.miss[KEY[k] + x.n]); const b = C.days.filter(x => x.n < d.n); return rnd(m.length ? m : b.length ? b : [d]); };
-  for (let i = 0; i < 4; i++) await choose(question(kinds[i], i < 2 ? d : old(kinds[i]), i ? 3 : 2), i + 1, 6);
-  const t = `t${d.n}`; room('task', 5, 6, `<div class="disc pop">${img(d.task.pic, 'pic')}</div><button class="big wait" data-done aria-label="انتهيت">${I.ok}</button>`, 'task');
-  const b = $.querySelector('[data-done]'), p = new Promise(r => { b.onclick = r; }), r = run; ask('task', t, 'done').then(() => { if (r === run) b.classList.remove('wait'); }); setTimeout(() => { if (r === run) b.classList.remove('wait'); }, TEST ? 30 : 14000);
-  replay = () => { say(t, 'done'); }; await H(p); await H(say(praise()));
-}
-async function reward(s, again) {
-  const first = !again && !S.done.includes(s); if (first) { S.done.push(s); S.stars++; if (full()) { S.gems = Math.max(S.gems, S.day); S.lastDay = today(); } save(); }
-  B.style.background = '#FFF0D0'; show('star', `<div class="room"><img class="win" src="pic/star.webp" alt=""></div>`);
-  await H(say(first ? 'star' : praise())); $.querySelector('.win').classList.add('away'); await H(wait(650));
-  if (first && full()) await (S.day === C.days.length ? grand() : jewel()); view = 0; home();
+async function flyStar(id) { B.style.background = '#FFF0D0'; show('star', '<div class="room"><img class="win" src="pic/star.webp" alt=""></div>'); await H(say(id)); $.querySelector('.win').classList.add('away'); await H(wait(650)); }
+/** «نجمة الحروف لكِ!» ثم زر المادة التالية، أو جوهرة التاج إن اكتمل اليوم. */
+async function reward(s) {
+  const t = today(), h = S.hist[t]; if (!S.done.includes(s)) { S.done.push(s); S.stars++; S.force = false; S.hist[t] = { d: S.day, s: Math.min(5, (h?.d === S.day ? h.s : 0) + 1) }; if (full()) { S.gems = Math.max(S.gems, S.day); S.lastDay = t; } save(); }
+  B.style.background = '#FFF0D0'; const all = full(), nx = ST.find(x => !S.done.includes(x)); view = 0; back = home;
+  show('star', `<div class="room got"><img class="win" src="pic/star.webp" alt=""><h1>نجمة ${SN[s]} لكِ!</h1>${all ? '' : `<button class="go wait" data-go>${tile(nx, C.days[S.day - 1])}<span>هيا إلى ${SN[nx]}</span></button>`}</div>`);
+  if (all) { await H(say('got-' + SK[s])); await H(wait(500)); await (S.day === C.days.length ? grand() : jewel()); view = 0; return day(); }
+  const b = $.querySelector('[data-go]'), p = new Promise(r => { b.onclick = r; }), v = say('got-' + SK[s], 'sub-' + SK[nx]); setTimeout(() => b.classList.remove('wait'), TEST ? 10 : 1500); await H(p); view = S.day; sub(nx);
 }
 async function jewel() { B.style.background = '#FFDDE7'; room('gem', 0, 0, `<div class="crown">${crown(S.gems, S.day)}</div><div class="name">كادي الحلوة</div>`, 'cele'); await H(ask('day')); await H(wait(900)); }
 async function grand() {
@@ -194,18 +259,18 @@ async function grand() {
 function father() {
   cut(); const nm = k => { const d = C.days[k.slice(1) - 1]; return { l: `حرف ${d.letter.c}`, n: `الرقم ${d.n}`, c: `اللون ${CNAME[d.color.id]}`, s: `الشكل ${SNAME[d.shape.id]}` }[k[0]]; }, m = Object.keys(S.miss), can = full() && S.day < C.days.length;
   const e = document.createElement('div'); e.className = 'dad'; e.dataset.father = '';
-  e.innerHTML = `<div><h2>ركن الأب</h2><p>اليوم ${S.day} من ${C.days.length}، أنهت ${S.done.length} من ${ST.length} محطات.</p><p>النجوم: ${S.stars}. الجواهر: ${S.gems}.</p><p>${m.length ? 'تحتاج مراجعة: ' + m.map(nm).join('، ') + '. يعيدها البرنامج في الواجب وحده.' : 'لا شيء يحتاج مراجعة.'}</p><button class="main" data-next-day ${can ? '' : 'disabled'}>افتح اليوم التالي الآن</button><button data-reset>ابدأ من جديد</button><button data-close>إغلاق</button></div>`;
-  $.append(e); e.querySelector('[data-close]').onclick = () => home(); e.querySelector('[data-next-day]').onclick = () => { nextDay(); view = 0; home(); };
-  const z = e.querySelector('[data-reset]'); let sure = 0; z.onclick = () => { if (!sure++) { z.textContent = 'اضغط مرة ثانية لمسح كل النجوم'; return; } S = { ...ZERO, done: [], miss: {} }; save(); view = 0; start(); };
+  e.innerHTML = `<div><h2>ركن الأب</h2><p>اليوم ${S.day} من ${C.days.length}، أخذت ${S.done.length} من ${ST.length} نجوم.</p><p>النجوم: ${S.stars}. الجواهر: ${S.gems}.</p><p>${m.length ? 'تحتاج مراجعة: ' + m.map(nm).join('، ') + '. يعيدها البرنامج في الواجب وحده.' : 'لا شيء يحتاج مراجعة.'}</p><button class="main" data-next-day ${can ? '' : 'disabled'}>افتح اليوم التالي الآن</button><button data-reset>ابدأ من جديد</button><button data-close>إغلاق</button></div>`;
+  $.append(e); e.querySelector('[data-close]').onclick = () => home(); e.querySelector('[data-next-day]').onclick = () => { nextDay(); S.force = true; save(); home(); };
+  const z = e.querySelector('[data-reset]'); let sure = 0; z.onclick = () => { if (!sure++) { z.textContent = 'اضغط مرة ثانية لمسح كل النجوم'; return; } S = blank(); S.hist = {}; save(); view = 0; start(); };
 }
 
 for (const t of ['gesturestart', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(t, e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest?.('.dad')) e.preventDefault(); }, { passive: false });
 (async () => {
-  C = await (await fetch('content.json')).json(); load(); if (full() && today() > S.lastDay) nextDay();
+  C = await (await fetch('content.json')).json(); load(); mode();
   try { await Promise.race([document.fonts.load('800 80px Ar', 'أبت123'), new Promise(r => setTimeout(r, 2500))]); } catch {}
-  start(); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  start(); let opened = today(); addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   // بقيت مفتوحة إلى الغد؟ يفتح اليوم الجديد وحده
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && B.dataset.screen === 'home' && full() && today() > S.lastDay && nextDay()) { view = 0; start(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ['week', 'rest', 'day', 'sub'].includes(B.dataset.screen) && opened !== today()) { opened = today(); mode(); start(); } });
   if (!TEST && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.storage?.persist?.(); }
 })();
