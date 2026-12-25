@@ -58,7 +58,7 @@ img,svg{display:block;-webkit-user-drag:none;pointer-events:none}
 .win{width:min(66vw,38dvh);animation:fly 1.1s var(--spring)}
 .win.away{transition:transform .7s ease-in,opacity .7s;transform:translate(-36vw,-42dvh) scale(.15);opacity:0}
 .cele .crown{width:min(82vw,42dvh);animation:pop .7s var(--spring)}
-.queen{position:relative;width:min(74vw,42dvh)}.queen .who{width:100%}.queen .crown{position:absolute;width:52%;left:24%;top:-17%;animation:land 1.3s var(--spring)}
+.queen{position:relative;width:min(74vw,42dvh);margin-bottom:min(19vw,11dvh)}.queen .who{width:100%}.queen .crown{position:absolute;width:54%;left:23%;bottom:-24%;animation:land 1.3s var(--spring)}
 .bit{position:absolute;top:-6%;width:13px;height:20px;border-radius:4px;animation:fall linear infinite}
 .gem.lit{filter:drop-shadow(0 0 5px #fff)}.gem.new{animation:pop 1.2s var(--spring) .3s backwards;transform-box:fill-box;transform-origin:center}
 /* ركن الأب */

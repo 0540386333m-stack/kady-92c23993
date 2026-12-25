@@ -15,7 +15,7 @@ const rnd = a => a[Math.random() * a.length | 0], mix = a => { a = [...a]; for (
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, noon = t => new Date(t + 'T12:00'), dow = t => noon(t).getDay(), plus = (t, n) => { const d = noon(t); d.setDate(d.getDate() + n); return iso(d); };
 const today = () => { const q = Q.get('date'); if (q) return q; return iso(new Date()); };
 
-/* الحفظ. done: المواد التي أخذت نجمتها اليوم، at: كم خطوة أنهت في كل مادة، fix: أسئلة أخطأت فيها، hist: نجوم كل تاريخ ورقم درسه */
+/* الحفظ. done: المواد التي أخذت قلبها اليوم، at: كم خطوة أنهت في كل مادة، fix: أسئلة أخطأت فيها، hist: قلوب كل تاريخ ورقم درسه */
 const ZERO = { day: 1, done: [], stars: 0, gems: 0, lastDay: '', miss: {}, met: false, at: {}, fix: {}, hist: null, force: false }, blank = () => ({ ...ZERO, done: [], miss: {}, at: {}, fix: {} }); let S = blank();
 const load = () => { try { S = { ...blank(), ...JSON.parse(localStorage.getItem('kady.v1') || '{}') }; } catch {}
   if (!S.hist) { S.hist = {}; if (S.lastDay) S.hist[S.lastDay] = { d: full() ? S.day : S.day - 1, s: 5 }; else if (S.done.length) S.hist[today()] = { d: S.day, s: S.done.length }; } };   // نسخة قديمة: نجومها تبقى
@@ -62,7 +62,7 @@ function room(name, step, of, html, cls = '') {
   $.querySelector('[data-back]').onclick = () => back(); $.querySelector('[data-replay]').onclick = () => replay(); return $.querySelector('.room');
 }
 const ask = (...ids) => { replay = () => { say(...ids); }; return say(...ids); };
-const crown = (gems, fresh = 0) => { const X = [31, 59, 89, 120, 151, 181, 209], Y = [113, 119, 122.5, 123.5, 122.5, 119, 113]; return `<svg viewBox="0 0 240 150"><path d="M22 128L10 44q0-7 6-3l40 32L84 18q4-6 8 0l28 44 28-44q4-6 8 0l28 55 40-32q6-4 6 3l-12 84q-98 22-196 0z" fill="#FFC22E"/><path d="M22 128L10 44q0-7 6-3l5 4 13 86q-6-1-12-3z" fill="#FFDB7A"/><path d="M19 101q101 22 202 0l-4 28q-97 21-194 0z" fill="#E59F12"/>${[[12, 38, 9], [88, 13, 10], [152, 13, 10], [228, 38, 9]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFDB7A"/>`).join('')}${X.map((x, i) => { const lit = i < gems, c = C.days[i].color.hex; return `<g class="gem ${lit ? 'lit' : ''} ${i + 1 === fresh ? 'new' : ''}" data-gem="${i + 1}" data-lit="${+lit}"><circle cx="${x}" cy="${Y[i]}" r="15" fill="transparent"/><circle cx="${x}" cy="${Y[i]}" r="10.500" fill="${lit ? c : '#C98A0E'}" stroke="${lit ? '#fff' : '#B87C08'}" stroke-width="2.500"/>${lit ? `<circle cx="${x - 3.5}" cy="${Y[i] - 3.5}" r="3" fill="#fff" opacity=".8"/>` : ''}</g>`; }).join('')}</svg>`; };
+const rose = (gems, fresh = 0) => `<svg viewBox="0 0 240 150"><path d="M58 118q22-24 46-6-20 22-46 6zM182 118q-22-24-46-6 20 22 46 6z" fill="#3DBB8B"/>${Array.from({ length: 7 }, (_, i) => { const a = (i * 360 / 7 - 90) * Math.PI / 180, x = 120 + 41 * Math.cos(a), y = 74 + 41 * Math.sin(a), lit = i < gems; return `<g class="gem ${lit ? 'lit' : ''} ${i + 1 === fresh ? 'new' : ''}" data-gem="${i + 1}" data-lit="${+lit}"><circle cx="${x}" cy="${y}" r="29" fill="${lit ? '#F2547D' : '#FFF1F4'}" stroke="${lit ? '#C7305A' : '#EFA3B8'}" stroke-width="2.5"/></g>`; }).join('')}<circle cx="120" cy="74" r="34" fill="${gems ? '#E23D6C' : '#FBD0DC'}" stroke="${gems ? '#B8244F' : '#EFA3B8'}" stroke-width="2.5" pointer-events="none"/><path d="M120 76c-3-6 6-9 9-3 4 9-8 16-16 10-10-8-4-25 10-25 16 0 24 18 14 31-12 15-39 10-42-9" fill="none" stroke="${gems ? '#FFC2D3' : '#E88BA5'}" stroke-width="4.5" stroke-linecap="round" pointer-events="none"/></svg>`;
 const hills = '<svg class="sky" viewBox="0 0 390 844" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9DC"/><stop offset=".7" stop-color="#FFD3DF"/></linearGradient></defs><path d="M0 0h390v844H0z" fill="url(#g)"/><path d="M0 420Q110 330 230 400T390 380V844H0z" fill="#FBE3C8" opacity=".7"/><path d="M0 560Q90 480 210 545T390 520V844H0z" fill="#D5EFD9"/><path d="M0 720Q130 640 250 700T390 690V844H0z" fill="#BFE6D3"/></svg>';
 
 function start() {
@@ -73,10 +73,10 @@ function start() {
 }
 /* القوائم بشكل «دروسي»: أسبوع، ثم يوم، ثم مادة، ثم خطوات مرقّمة. واحدة خضراء فقط، وكل لمسة تنطق */
 const DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], SN = { letter: 'الحروف', number: 'الأرقام', color: 'الألوان', shape: 'الأشكال', homework: 'الواجب' }, SK = { ...KEY, homework: 'h' };
-const STEP = { film: ['شاهدي الدرس', 'tv', 'st-film'], play: ['العبي', 'puzzle', 'st-play'], quiz: ['الاختبار', 'crown', 'st-quiz'], fix: ['نفهمها بطريقة ثانية', 'tv', 'st-fix'], again: ['الاختبار', 'crown', 'st-quiz'], ask: ['أسئلة الواجب', 'pencil', 'st-ask'], task: ['مهمة البيت', 'house', 'st-task'] };
+const STEP = { film: ['شاهدي الدرس', 'tv', 'st-film'], play: ['العبي', 'puzzle', 'st-play'], quiz: ['الاختبار', 'heart', 'st-quiz'], fix: ['نفهمها بطريقة ثانية', 'tv', 'st-fix'], again: ['الاختبار', 'heart', 'st-quiz'], ask: ['أسئلة الواجب', 'pencil', 'st-ask'], task: ['مهمة البيت', 'house', 'st-task'] };
 const plan = s => s === 'homework' ? ['ask', 'task'] : ['film', 'play', 'quiz', ...(view === S.day && S.fix[s] ? ['fix', 'again'] : [])];
 const tile = (s, d) => `<span class="tile" style="--c:${TINT[s][0]}">${{ letter: () => `<b class="ar ${d.n === 1 ? 'alif' : ''}">${d.letter.c}</b>`, number: () => `<b>${d.n}</b>`, color: () => svg('blob', d.color.hex), shape: () => svg(d.shape.id, '#fff'), homework: () => img('bag') }[s]()}</span>`;
-const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5.500 5.500L20 6.500"/></svg>', stars5 = n => `<span class="s5">${Array.from({ length: 5 }, (_, i) => img('star', i < n ? '' : 'e')).join('')}</span>`;
+const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5.500 5.500L20 6.500"/></svg>', stars5 = n => `<span class="s5">${Array.from({ length: 5 }, (_, i) => img('heart', i < n ? '' : 'e')).join('')}</span>`;
 const row = (id, st, name, note, o = {}) => `<button class="row ${st}" data-row="${id}" data-state="${st}">${o.n ? `<span class="n">${st === 'done' ? TICK : o.n}</span>` : ''}${o.pic || ''}<span class="tx"><strong${name.length>14?' class="long"':''}>${name}</strong>${note ? `<small>${note}</small>` : ''}</span>${o.end || ''}</button>`;
 const bar = (t, n, of) => `<div class="sum"><span>${t}: ${n} من ${of}</span><i><b style="width:${Math.min(100, n / of * 100)}%"></b></i></div>`;
 /** قائمة: رأس وعنوان وصفوف. tap(id, حالة) لما يُفتح، وsleep(id) لما لم يحن. */
@@ -86,7 +86,7 @@ function list(name, bg, { prev, next, head = '', rows, foot = '', tap, sleep = (
   if (prev) $.querySelector('[data-back]').onclick = prev; if (next) $.querySelector('[data-next]').onclick = next;
   for (const b of $.querySelectorAll('[data-row]')) b.onclick = () => { if (b.dataset.state === 'off') { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = 'shake .45s'; sleep(b.dataset.row); } else tap(b.dataset.row, b.dataset.state); };
 }
-const crownHead = () => `<div class="crown" data-crown>${crown(S.gems)}</div>`;
+const crownHead = () => `<div class="crown" data-crown>${rose(S.gems)}</div>`;
 function crownTaps() {
   for (const g of $.querySelectorAll('[data-gem][data-lit="1"]')) g.onclick = () => { view = +g.dataset.gem; day(); };
   const cr = $.querySelector('[data-crown]'); let t; cr.onpointerdown = () => { t = setTimeout(father, 3000); }; cr.onpointerup = cr.onpointercancel = cr.onpointerleave = () => clearTimeout(t);
@@ -96,7 +96,7 @@ const begin = () => { const m = mode(); if (m === 'review') return go(review); v
 function week(hi = '', off = 0) {
   const t = today(), m = mode(), sun = plus(t, -dow(t) + off * 7), D = Array.from({ length: 5 }, (_, i) => plus(sun, i)), got = Array.from({ length: 7 }, (_, i) => S.hist[plus(sun, i)]?.s || 0).reduce((a, b) => a + b);
   list('week', '#A6DCEB', { prev: off ? () => rest('', 0) : 0, next: off ? 0 : () => rest('', 0), head: crownHead(),
-    rows: `<h1>${off ? 'الأسبوع القادم' : 'كادي الحلوة'}</h1>${bar('نجوم الأسبوع', got, 25)}` + D.map((x, i) => { const h = S.hist[x], st = x === t ? (m === 'done' ? 'done' : 'now') : x < t && h?.d ? 'done' : 'off'; return row(x, st, DN[i], x === t ? (m === 'done' ? 'أكملتِ اليوم' : m === 'review' ? 'نلعب ونراجع' : S.done.length || Object.keys(S.at).length ? 'هيا نكمل!' : 'هيا نبدأ اليوم!') : x < t ? (h ? 'انتهى' : '') : 'لم يأتِ بعد', { end: stars5(h?.s || 0) }); }).join(''),
+    rows: `<h1>${off ? 'الأسبوع القادم' : 'كادي الحلوة'}</h1>${bar('قلوب الأسبوع', got, 25)}` + D.map((x, i) => { const h = S.hist[x], st = x === t ? (m === 'done' ? 'done' : 'now') : x < t && h?.d ? 'done' : 'off'; return row(x, st, DN[i], x === t ? (m === 'done' ? 'أكملتِ اليوم' : m === 'review' ? 'نلعب ونراجع' : S.done.length || Object.keys(S.at).length ? 'هيا نكمل!' : 'هيا نبدأ اليوم!') : x < t ? (h ? 'انتهى' : '') : 'لم يأتِ بعد', { end: stars5(h?.s || 0) }); }).join(''),
     tap: x => { if (x === t && m !== 'done') return begin(); const d = S.hist[x]?.d; if (d) { view = d; day(); } else go(review); }, sleep: x => say(x > t ? 'late' : 'pick') });
   crownTaps(); if (m === 'done') return ask(...(hi ? [hi] : []), 'rest'); ask(...(hi ? [hi] : []), ...(off ? ['late'] : [`wd${dow(t)}`, 'wk'])); warm();
 }
@@ -110,8 +110,8 @@ function rest(hi = '') {
 function day() {
   if (!view) { mode(); view = S.day; } const mine = view === S.day, d = C.days[view - 1], isDone = s => !mine || S.done.includes(s), cur = mine ? ST.find(s => !S.done.includes(s)) : '', got = mine ? S.done.length : 5; back = home;
   list('day', '#BFE8C8', { prev: home, head: `<h1>${mine && !(full() && S.lastDay !== today()) ? DN[dow(today())] : 'درس سابق'}</h1>`,
-    rows: bar('نجوم اليوم', got, 5) + ST.map((s, i) => { const L = plan(s).length, a = isDone(s) ? L : S.at[s] || 0, f = isDone(s), left = L - a; return row(s, f ? 'done' : s === cur ? 'now' : 'off', SN[s], f ? 'أخذتِ نجمتها' : s === cur ? (left === 1 ? 'باقي خطوة' : left === 2 ? 'باقي خطوتان' : `باقي ${left} خطوات`) : `بعد ${SN[ST[i - 1]]}`, { pic: tile(s, d), end: `<span class="ring" style="background:conic-gradient(#FFC629 ${a / L * 100}%,#cfdce2 0)"><span>${img('star', f ? '' : 'e')}</span></span>` }); }).join(''),
-    foot: got === 5 ? '<div class="sum">أكملتِ اليوم! خمس نجوم</div>' : '', tap: s => sub(s), sleep: s => say('lock') });
+    rows: bar('قلوب اليوم', got, 5) + ST.map((s, i) => { const L = plan(s).length, a = isDone(s) ? L : S.at[s] || 0, f = isDone(s), left = L - a; return row(s, f ? 'done' : s === cur ? 'now' : 'off', SN[s], f ? 'أخذتِ قلبها' : s === cur ? (left === 1 ? 'باقي خطوة' : left === 2 ? 'باقي خطوتان' : `باقي ${left} خطوات`) : `بعد ${SN[ST[i - 1]]}`, { pic: tile(s, d), end: `<span class="ring" style="background:conic-gradient(#FFC629 ${a / L * 100}%,#cfdce2 0)"><span>${img('heart', f ? '' : 'e')}</span></span>` }); }).join(''),
+    foot: got === 5 ? '<div class="sum">أكملتِ اليوم! خمسة قلوب</div>' : '', tap: s => sub(s), sleep: s => say('lock') });
   if (cur) ask('sub-' + SK[cur]); else if (mine) ask('rest'); else cut();
   warm();
 }
@@ -121,7 +121,7 @@ function sub(s) {
     tap: i => go(() => step(s, d, +i, L[i], old || +i < a)) });
   ask(...(old ? [`${{ letter: 'l', number: 'n', color: 'c', shape: 's', homework: 't' }[s]}${d.n}`.replace(/^l(\d)$/, 'l$1-yes')] : [STEP[L[a]][2]]));
 }
-/** خطوة واحدة، ثم ترجع إلى خطوات المادة. آخر خطوة = نجمة. */
+/** خطوة واحدة، ثم ترجع إلى خطوات المادة. آخر خطوة = قلب. */
 async function step(s, d, i, k, old) {
   paint(s); const v = view, r = await STEPS[k](s, d); if (old) { view = v; return sub(s); }
   S.at[s] = i + 1; if (k === 'quiz' && r.length) S.fix[s] = r; save();
@@ -215,7 +215,7 @@ const STEPS = {
 };
 /** يوم سابق للمراجعة: ما أخطأت فيه أولًا. */
 const older = (k, d) => { const m = C.days.filter(x => x.n !== d.n && x.n <= Math.max(S.day, d.n) && S.miss[KEY[k] + x.n]), b = C.days.filter(x => x.n < d.n); return rnd(m.length ? m : b.length ? b : [d]); };
-/** الجمعة والسبت: ستة أسئلة خفيفة مما أخذته، ونجمة. */
+/** الجمعة والسبت: ستة أسئلة خفيفة مما أخذته، وقلب. */
 async function review() {
   const known = C.days[Math.min(S.gems, C.days.length) - 1] || C.days[0]; back = home; await H(ask('wkend')); let i = 0;
   for (const k of [...mix(['letter', 'number', 'color', 'shape']), ...mix(['letter', 'number', 'color', 'shape']).slice(0, 2)]) { paint(k); await choose(question(k, i % 2 ? known : older(k, { n: known.n + 1 }), 3), ++i, 6); }
@@ -239,29 +239,29 @@ const TOUCH = {
   shape: async d => { await pad('touch', 0, 0, '#3DBB8B', pathMask(d.shape.id), 'paint'); await H(say(`s${d.n}`, praise())); },
 };
 const HOW = { letter: ['ask', 'ask', 'first'], number: ['ask', 'group', 'many'], color: ['ask', 'ask', 'same'], shape: ['ask', 'ask', 'find'] };
-async function flyStar(id) { B.style.background = '#FFF0D0'; show('star', '<div class="room"><img class="win" src="pic/star.webp" alt=""></div>'); await H(say(id)); $.querySelector('.win').classList.add('away'); await H(wait(650)); }
-/** «نجمة الحروف لكِ!» ثم زر المادة التالية، أو جوهرة التاج إن اكتمل اليوم. */
+async function flyStar(id) { B.style.background = '#FFF0D0'; show('star', '<div class="room"><img class="win" src="pic/heart.webp" alt=""></div>'); await H(say(id)); $.querySelector('.win').classList.add('away'); await H(wait(650)); }
+/** «قلب الحروف لكِ!» ثم زر المادة التالية، أو ورقة الوردة إن اكتمل اليوم. */
 async function reward(s) {
   const t = today(), h = S.hist[t]; if (!S.done.includes(s)) { S.done.push(s); S.stars++; S.force = false; S.hist[t] = { d: S.day, s: Math.min(5, (h?.d === S.day ? h.s : 0) + 1) }; if (full()) { S.gems = Math.max(S.gems, S.day); S.lastDay = t; } save(); }
   B.style.background = '#FFF0D0'; const all = full(), nx = ST.find(x => !S.done.includes(x)); view = 0; back = home;
-  show('star', `<div class="room got"><img class="win" src="pic/star.webp" alt=""><h1>نجمة ${SN[s]} لكِ!</h1>${all ? '' : `<button class="go wait" data-go>${tile(nx, C.days[S.day - 1])}<span>هيا إلى ${SN[nx]}</span></button>`}</div>`);
+  show('star', `<div class="room got"><img class="win" src="pic/heart.webp" alt=""><h1>قلب ${SN[s]} لكِ!</h1>${all ? '' : `<button class="go wait" data-go>${tile(nx, C.days[S.day - 1])}<span>هيا إلى ${SN[nx]}</span></button>`}</div>`);
   if (all) { await H(say('got-' + SK[s])); await H(wait(500)); await (S.day === C.days.length ? grand() : jewel()); view = 0; return day(); }
   const b = $.querySelector('[data-go]'), p = new Promise(r => { b.onclick = r; }), v = say('got-' + SK[s], 'sub-' + SK[nx]); setTimeout(() => b.classList.remove('wait'), TEST ? 10 : 1500); await H(p); view = S.day; sub(nx);
 }
-async function jewel() { B.style.background = '#FFDDE7'; room('gem', 0, 0, `<div class="crown">${crown(S.gems, S.day)}</div><div class="name">كادي الحلوة</div>`, 'cele'); await H(ask('day')); await H(wait(900)); }
+async function jewel() { B.style.background = '#FFDDE7'; room('gem', 0, 0, `<div class="crown">${rose(S.gems, S.day)}</div><div class="name">كادي الحلوة</div>`, 'cele'); await H(ask('day')); await H(wait(900)); }
 async function grand() {
-  B.style.background = '#FFDDE7'; const r = room('crown', 0, 0, `<div class="queen"><img class="who" src="pic/rabbit.webp" alt=""><div class="crown">${crown(7)}</div></div><div class="name">الأميرة كادي</div>`, 'cele');
+  B.style.background = '#FFDDE7'; const r = room('crown', 0, 0, `<div class="queen"><img class="who" src="pic/rabbit.webp" alt=""><div class="crown">${rose(7)}</div></div><div class="name">وردة كادي</div>`, 'cele');
   for (let i = 0; i < 26; i++) r.insertAdjacentHTML('beforeend', `<i class="bit" style="left:${Math.random() * 97}%;background:${C.days[i % 7].color.hex};animation-duration:${3 + Math.random() * 3}s;animation-delay:-${Math.random() * 5}s"></i>`);
   await H(ask('day', 'crown')); await H(wait(4000));
 }
 
-/* ركن الأب: ضغط التاج 3 ثوانٍ */
+/* ركن الأب: ضغط الوردة 3 ثوانٍ */
 function father() {
   cut(); const nm = k => { const d = C.days[k.slice(1) - 1]; return { l: `حرف ${d.letter.c}`, n: `الرقم ${d.n}`, c: `اللون ${CNAME[d.color.id]}`, s: `الشكل ${SNAME[d.shape.id]}` }[k[0]]; }, m = Object.keys(S.miss), can = full() && S.day < C.days.length;
   const e = document.createElement('div'); e.className = 'dad'; e.dataset.father = '';
-  e.innerHTML = `<div><h2>ركن الأب</h2><p>اليوم ${S.day} من ${C.days.length}، أخذت ${S.done.length} من ${ST.length} نجوم.</p><p>النجوم: ${S.stars}. الجواهر: ${S.gems}.</p><p>${m.length ? 'تحتاج مراجعة: ' + m.map(nm).join('، ') + '. يعيدها البرنامج في الواجب وحده.' : 'لا شيء يحتاج مراجعة.'}</p><button class="main" data-next-day ${can ? '' : 'disabled'}>افتح اليوم التالي الآن</button><button data-reset>ابدأ من جديد</button><button data-close>إغلاق</button></div>`;
+  e.innerHTML = `<div><h2>ركن الأب</h2><p>اليوم ${S.day} من ${C.days.length}، أخذت ${S.done.length} من ${ST.length} قلوب.</p><p>القلوب: ${S.stars}. أوراق الوردة: ${S.gems}.</p><p>${m.length ? 'تحتاج مراجعة: ' + m.map(nm).join('، ') + '. يعيدها البرنامج في الواجب وحده.' : 'لا شيء يحتاج مراجعة.'}</p><button class="main" data-next-day ${can ? '' : 'disabled'}>افتح اليوم التالي الآن</button><button data-reset>ابدأ من جديد</button><button data-close>إغلاق</button></div>`;
   $.append(e); e.querySelector('[data-close]').onclick = () => home(); e.querySelector('[data-next-day]').onclick = () => { nextDay(); S.force = true; save(); home(); };
-  const z = e.querySelector('[data-reset]'); let sure = 0; z.onclick = () => { if (!sure++) { z.textContent = 'اضغط مرة ثانية لمسح كل النجوم'; return; } S = blank(); S.hist = {}; save(); view = 0; start(); };
+  const z = e.querySelector('[data-reset]'); let sure = 0; z.onclick = () => { if (!sure++) { z.textContent = 'اضغط مرة ثانية لمسح كل القلوب'; return; } S = blank(); S.hist = {}; save(); view = 0; start(); };
 }
 
 for (const t of ['gesturestart', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(t, e => e.preventDefault());
